@@ -1,35 +1,45 @@
 
+import Login from './pages/Login'
+import Register from './pages/Register'
 import MyTrips from './pages/Mytrips'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
 import TripPlanner from './pages/TripPlanner'
+import Explore from './pages/Explore'
 
-function ComingSoon({ title }) {
-  return (
-    <div className="flex min-h-[70vh] items-center justify-center">
-      <h1 className="text-3xl font-bold text-slate-800">
-        {title} - Coming Soon!
-      </h1>
-    </div>
-  )
-}
+import { AuthProvider } from './context/AuthContext'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-[#f8f7ff]">
-        <Navbar />
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="min-h-screen bg-[#f8f7ff]">
+          <Navbar />
 
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/explore" element={<ComingSoon title="Explore" />} />
-          <Route path="/plan-trip" element={<TripPlanner />} />
-          <Route path="/my-trips" element={<MyTrips />} />
-        </Routes>
-      </div>
-    </BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/explore" element={<Explore />} />
+
+            <Route path="/plan-trip" element={<TripPlanner />} />
+
+            <Route
+              path="/my-trips"
+              element={
+                <ProtectedRoute>
+                  <MyTrips />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 

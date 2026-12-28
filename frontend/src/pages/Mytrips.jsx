@@ -14,8 +14,9 @@ import {
   Pencil,
   Save,
   X,
-  BriefcaseBusiness,
 } from 'lucide-react'
+
+import { useAuth } from '../context/AuthContext'
 
 const API_URL = 'http://127.0.0.1:8000'
 
@@ -29,6 +30,8 @@ const interestOptions = [
 ]
 
 function MyTrips() {
+  const { token, user } = useAuth()
+
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -37,30 +40,40 @@ function MyTrips() {
   const [editingTrip, setEditingTrip] = useState(null)
   const [isUpdating, setIsUpdating] = useState(false)
 
-  // Fetch all saved trips
+  // Fetch trips belonging to the logged-in user
   useEffect(() => {
     const fetchTrips = async () => {
       try {
-        const response = await fetch(`${API_URL}/trips`)
+        setLoading(true)
+        setError('')
 
-        if (!response.ok) {
-          throw new Error('Unable to fetch trips')
-        }
+        const response = await fetch(`${API_URL}/trips`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
 
         const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Unable to fetch trips')
+        }
+
         setTrips(data)
       } catch (err) {
-        console.error(err)
-        setError('Could not load your trips. Please check your backend.')
+        console.error('Fetch trips error:', err)
+        setError(err.message || 'Could not load your trips.')
       } finally {
         setLoading(false)
       }
     }
 
-    fetchTrips()
-  }, [])
+    if (token) {
+      fetchTrips()
+    }
+  }, [token])
 
-  // Calculate dashboard statistics
+  // Dashboard statistics
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
@@ -81,7 +94,7 @@ function MyTrips() {
     0
   )
 
-  // Open the editing form
+  // Open edit form
   const startEditing = (trip) => {
     setError('')
     setMessage('')
@@ -94,7 +107,7 @@ function MyTrips() {
     })
   }
 
-  // Handle text and number input changes
+  // Handle edit form changes
   const handleEditChange = (event) => {
     const { name, value } = event.target
 
@@ -114,7 +127,7 @@ function MyTrips() {
     }))
   }
 
-  // Save updated trip using FastAPI PUT endpoint
+  // Update trip
   const handleUpdateTrip = async (event) => {
     event.preventDefault()
 
@@ -166,6 +179,7 @@ function MyTrips() {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(updatedData),
         }
@@ -185,7 +199,6 @@ function MyTrips() {
 
       setEditingTrip(null)
       setMessage('Your trip has been updated successfully!')
-
     } catch (err) {
       console.error('Update error:', err)
       setError(err.message || 'Could not update your trip.')
@@ -194,7 +207,7 @@ function MyTrips() {
     }
   }
 
-  // Delete a trip
+  // Delete trip
   const deleteTrip = async (tripId) => {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this trip?'
@@ -211,6 +224,9 @@ function MyTrips() {
         `${API_URL}/trips/${tripId}`,
         {
           method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       )
 
@@ -229,7 +245,6 @@ function MyTrips() {
       }
 
       setMessage('Trip deleted successfully!')
-
     } catch (err) {
       console.error('Delete error:', err)
       setError(err.message || 'Could not delete this trip.')
@@ -242,7 +257,7 @@ function MyTrips() {
     <div className="min-h-screen bg-slate-50 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-7xl">
 
-        {/* Premium Welcome Section */}
+        {/* Welcome Section */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-700 via-purple-700 to-fuchsia-600 p-8 text-white shadow-xl md:p-12">
 
           <div className="relative z-10 max-w-2xl">
@@ -253,7 +268,7 @@ function MyTrips() {
             </div>
 
             <h1 className="text-3xl font-bold tracking-tight md:text-5xl">
-              Welcome back, Traveler!
+              Welcome back, {user?.name || 'Traveler'}!
             </h1>
 
             <p className="mt-4 text-sm leading-relaxed text-purple-100 md:text-lg">
@@ -367,7 +382,7 @@ function MyTrips() {
           </div>
         )}
 
-        {/* Trips Section Heading */}
+        {/* Trips Heading */}
         <div className="mb-6 mt-10 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">
@@ -395,6 +410,7 @@ function MyTrips() {
         {/* Empty State */}
         {!loading && trips.length === 0 && (
           <div className="rounded-3xl border border-dashed border-purple-200 bg-white p-10 text-center shadow-sm">
+
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-purple-100 text-purple-700">
               <Plane size={30} />
             </div>
@@ -415,6 +431,7 @@ function MyTrips() {
               <Plus size={18} />
               Create Your First Trip
             </button>
+
           </div>
         )}
 
@@ -428,8 +445,9 @@ function MyTrips() {
                 className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
               >
 
-                {/* Trip Heading and Action Buttons */}
+                {/* Trip Heading and Actions */}
                 <div className="flex items-center justify-between gap-3">
+
                   <div>
                     <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-purple-600">
                       Your Destination
