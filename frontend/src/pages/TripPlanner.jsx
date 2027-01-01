@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+
 import {
   MapPin,
   CalendarDays,
@@ -15,13 +16,28 @@ import { useAuth } from '../context/AuthContext'
 
 function TripPlanner() {
   const { token, isAuthenticated } = useAuth()
+  const location = useLocation()
+
+  // Receive information from Home page
+  const tripDetails = location.state?.tripDetails || location.state || {}
 
   // Form states
   const [startingCity, setStartingCity] = useState('')
-  const [destination, setDestination] = useState('')
-  const [travelDate, setTravelDate] = useState('')
+
+  const [destination, setDestination] = useState(
+    tripDetails.destination || ''
+  )
+
+  const [travelDate, setTravelDate] = useState(
+    tripDetails.travelDate || ''
+  )
+
   const [returnDate, setReturnDate] = useState('')
-  const [travellers, setTravellers] = useState('1')
+
+  const [travellers, setTravellers] = useState(
+    tripDetails.travellers || '1'
+  )
+
   const [budget, setBudget] = useState('')
   const [interests, setInterests] = useState([])
 
@@ -92,6 +108,7 @@ function TripPlanner() {
       )
 
       setTripPreview(data)
+
     } catch (err) {
       console.error('Error saving trip:', err)
 
@@ -100,6 +117,7 @@ function TripPlanner() {
           ? 'Cannot connect to the backend. Please check that FastAPI is running.'
           : err.message
       )
+
     } finally {
       setIsSubmitting(false)
     }
@@ -138,14 +156,18 @@ function TripPlanner() {
 
     const tripData = getTripData()
 
-    // Guest: show a local trip preview without saving to database
+    // Guest: show local preview without database saving
     if (!isAuthenticated) {
       setTripPreview(tripData)
-      setMessage('Your trip details are ready! You can preview your plan below.')
+
+      setMessage(
+        'Your trip details are ready! You can preview your plan below.'
+      )
+
       return
     }
 
-    // Registered user: save trip to their account
+    // Registered user: save trip to account
     await createTrip(tripData)
   }
 
@@ -155,6 +177,7 @@ function TripPlanner() {
 
         {/* Page Heading */}
         <div className="mb-10 text-center">
+
           <Sparkles
             className="mx-auto mb-4 text-purple-600"
             size={35}
@@ -174,6 +197,7 @@ function TripPlanner() {
               Planning as a guest? No login required!
             </p>
           )}
+
         </div>
 
         {/* Trip Details Form */}
@@ -226,7 +250,7 @@ function TripPlanner() {
 
               <input
                 type="date"
-                min={new Date().toISOString().split('T')[0]}
+                min={new Date().toLocaleDateString('en-CA')}
                 value={travelDate}
                 onChange={(e) => setTravelDate(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 p-4 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
@@ -242,7 +266,7 @@ function TripPlanner() {
 
               <input
                 type="date"
-                min={travelDate || new Date().toISOString().split('T')[0]}
+                min={travelDate || new Date().toLocaleDateString('en-CA')}
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 p-4 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
@@ -290,6 +314,7 @@ function TripPlanner() {
 
           {/* Travel Interests */}
           <div className="mt-8 border-t border-slate-100 pt-8">
+
             <h2 className="mb-2 text-xl font-bold text-slate-900">
               What interests you?
             </h2>
@@ -299,6 +324,7 @@ function TripPlanner() {
             </p>
 
             <div className="flex flex-wrap gap-3">
+
               {interestOptions.map((interest) => (
                 <button
                   key={interest}
@@ -314,6 +340,7 @@ function TripPlanner() {
                   {interest}
                 </button>
               ))}
+
             </div>
           </div>
 
@@ -333,6 +360,7 @@ function TripPlanner() {
 
           {/* Generate Trip Button */}
           <div className="mt-10">
+
             <button
               type="button"
               onClick={handleGenerateTrip}
@@ -340,12 +368,15 @@ function TripPlanner() {
               className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 px-6 py-4 font-semibold text-white shadow-lg shadow-purple-200 transition hover:scale-[1.02] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Sparkles size={20} />
+
               {isSubmitting
                 ? 'Saving Your Trip...'
                 : isAuthenticated
                   ? 'Generate My Trip'
                   : 'Preview My Trip'}
+
             </button>
+
           </div>
 
         </div>
@@ -355,10 +386,14 @@ function TripPlanner() {
           <div className="mt-8 overflow-hidden rounded-3xl border border-purple-100 bg-white shadow-xl">
 
             <div className="bg-gradient-to-r from-purple-700 to-fuchsia-600 p-6 text-white">
+
               <div className="flex items-center gap-2">
                 <CheckCircle size={22} />
+
                 <h2 className="text-xl font-bold">
-                  {isAuthenticated ? 'Trip Saved Successfully!' : 'Your Trip Preview'}
+                  {isAuthenticated
+                    ? 'Trip Saved Successfully!'
+                    : 'Your Trip Preview'}
                 </h2>
               </div>
 
@@ -367,6 +402,7 @@ function TripPlanner() {
                   ? 'Your trip is now saved to your TripGenie account.'
                   : 'Here are the travel details you selected.'}
               </p>
+
             </div>
 
             <div className="grid gap-5 p-6 sm:grid-cols-2">
@@ -417,11 +453,13 @@ function TripPlanner() {
 
             {tripPreview.interests?.length > 0 && (
               <div className="px-6 pb-6">
+
                 <p className="mb-3 text-sm text-slate-500">
                   Your Interests
                 </p>
 
                 <div className="flex flex-wrap gap-2">
+
                   {tripPreview.interests.map((interest) => (
                     <span
                       key={interest}
@@ -430,12 +468,15 @@ function TripPlanner() {
                       {interest}
                     </span>
                   ))}
+
                 </div>
               </div>
             )}
 
+            {/* Guest Account Options */}
             {!isAuthenticated && (
               <div className="border-t border-purple-100 bg-purple-50 p-6">
+
                 <h3 className="font-bold text-slate-900">
                   Want to save this trip?
                 </h3>
@@ -446,6 +487,7 @@ function TripPlanner() {
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-3">
+
                   <Link
                     to="/register"
                     className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-700"
@@ -461,6 +503,7 @@ function TripPlanner() {
                     <LogIn size={18} />
                     Login
                   </Link>
+
                 </div>
               </div>
             )}
